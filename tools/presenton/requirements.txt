@@ -1,2 +1,0 @@
-# Match the pypdf pin in the upstream Hermes v0.23.0 uv.lock.
-pypdf==6.21.4
