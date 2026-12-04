@@ -1,41 +1,42 @@
 # Presenton 한국어 PDF 검증
 
-Presenton에서 합성 슬라이드 두 장을 만든 뒤 PDF에 페이지 순서, 한글 문구, 수치가 보존되는지 확인한다. Mac의 VS Code 터미널에서 시작할 수 있다. PDF를 내려받은 뒤에는 Presenton을 중지하고 검증기를 실행해도 된다.
+이미 내보낸 PDF를 읽어 페이지 순서, 한글 문구, 수치가 보존됐는지 확인한다. 이 검증기는 `tools/presenton/`에서 독립적으로 실행한다. 필요한 입력은 합성 PDF 파일 하나이며, 별도 서비스 실행, Bhandara import, AWS 자격 증명은 필요 없다.
 
-## Mac에서 실행
+## Portfolio 공용 venv 확인
 
-Docker Desktop을 켠다. 아래 명령은 `127.0.0.1:8573`에만 접속을 허용하며, 최초 실행 시 GHCR에서 이미지를 내려받는다. 포트가 사용 중이면 `8573`을 `8695`로 바꾸고 브라우저에서도 같은 포트를 사용한다. 컨테이너가 종료되어도 `presenton-pdf-smoke-data` 볼륨에는 편집 상태가 남는다. 테스트용 볼륨에는 아래 합성 데이터만 넣는다.
+VS Code 터미널에서 Portfolio 저장소 루트를 연다. 로컬에서는 기존 Portfolio 공용 `.venv`를 사용한다. 공용 환경을 처음 만드는 경우에만 저장소 루트의 README에 있는 uv 초기 설정을 따른다.
 
 ```bash
-docker run --detach --rm --name presenton-pdf-smoke \
-  --publish 127.0.0.1:8573:80 \
-  --volume presenton-pdf-smoke-data:/app_data \
-  --env DISABLE_ANONYMOUS_TRACKING=true \
-  --env PRESENTON_COMMUNITY_ENABLED=false \
-  --env DISABLE_IMAGE_GENERATION=true \
-  --env MEM0_ENABLED=false \
-  ghcr.io/presenton/presenton@sha256:dd444e4384df0caeb7cb96a26bfa7543a12d2be19c83d661446b2087d09aed54
+.venv/bin/python -B -c 'from importlib.metadata import version; print(version("pypdf"))'
 ```
 
-브라우저에서 `http://127.0.0.1:8573`을 연다. 응답이 없으면 `docker logs --tail 50 presenton-pdf-smoke`로 시작 로그를 확인한다. 첫 관리자 설정이 나오면 이 테스트 인스턴스 전용 계정을 만든다. 빈 프레젠테이션을 만들고 텍스트 상자로 아래 세 줄씩 입력한다. AI 생성 메뉴나 모델 제공자 키 없이 수동으로 편집한다.
+`pypdf`는 Hermes v0.23.0 공식 uv.lock의 `6.21.4`와 맞췄다. 로컬 공용 venv에 이 패키지가 없을 때만 아래 명령으로 추가한다. 기존 버전이 다르면 먼저 공용 환경의 버전 기준을 확인한다. 새 도구별 venv는 필요 없다.
+
+```bash
+uv pip install --python .venv/bin/python -r tools/presenton/requirements.txt
+```
+
+## PDF 준비와 로컬 검증
+
+사용할 수 있는 기존 Presenton에서 빈 프레젠테이션을 만들고 아래 내용을 텍스트 상자로 입력한다. 수동 편집과 PDF 내보내기만 사용한다.
 
 | 페이지 | 제목 | 본문 첫 줄 | 본문 둘째 줄 |
 |---|---|---|---|
 | 1 | 업무 개선 검증 | 대상 24건 | 완료 18건 |
 | 2 | 다음 단계 | 재검토 6건 | 완료율 75% |
 
-PDF로 내보내 `~/Downloads/presenton-smoke.pdf`로 저장한다. Mac에서 Poppler가 없으면 Homebrew로 `brew install poppler`를 실행한다. Portfolio 저장소 루트에서 다음 두 명령을 실행한다.
+PDF를 `~/Downloads/presenton-smoke.pdf`로 저장한 뒤 저장소 루트에서 실행한다.
 
 ```bash
-uv run --no-project python -B -m unittest discover -s tools/presenton -v
-uv run --no-project python -B tools/presenton/check_pdf.py "$HOME/Downloads/presenton-smoke.pdf"
+.venv/bin/python -B -m unittest discover -s tools/presenton -v
+.venv/bin/python -B tools/presenton/check_pdf.py "$HOME/Downloads/presenton-smoke.pdf"
 ```
 
-`PASS`가 나오면 PDF를 열어 한글 네모 표시, 잘림, 텍스트 겹침, 두 슬라이드의 여백을 육안으로 확인한다. 검증기는 추출 가능한 문구와 수치를 판정하며, 글꼴과 배치의 시각적 품질은 육안 확인 결과를 기록한다. PDF는 저장소 밖에 보관한다. 테스트를 마쳤으면 `docker stop presenton-pdf-smoke`를 실행한다.
+`PASS`가 나오면 PDF를 열어 한글 네모 표시, 잘림, 텍스트 겹침과 여백을 확인한다. 검증기는 추출 가능한 문구와 수치를 검사한다. 글꼴과 배치는 육안 확인 결과를 기록한다. PDF는 저장소 밖에 보관한다.
 
-## 서버에서 PR 브랜치 검증
+## Hermes에서 PR 브랜치 검증
 
-AWS 웹 Session Manager에서 Portfolio 체크아웃으로 이동한다. 먼저 `sudo git status --short`로 미커밋 작업이 없는지 확인한 뒤 진행한다.
+AWS 웹 Session Manager에서 agent-config의 실제 `.external/portfolio` 체크아웃으로 이동한다. 먼저 `sudo git status --short`로 미커밋 작업이 없는지 확인한다.
 
 ```bash
 sudo git fetch origin
@@ -43,9 +44,18 @@ sudo git switch --track origin/feat/presenton-pdf-smoke
 sudo git rev-parse --short HEAD
 ```
 
-이미 브랜치가 있으면 `sudo git switch feat/presenton-pdf-smoke` 후 `sudo git pull --ff-only`로 갱신한다. 검증기에 필요한 도구는 uv 또는 기존 uv 관리 Python과 Poppler의 `pdftotext`다. Mac에서 내보낸 합성 PDF를 기존 승인된 전송 경로로 옮겼다면, 위 검증 명령에 서버의 파일 경로를 넘겨 같은 결과를 확인할 수 있다. 사용자 소유의 기존 Presenton 인스턴스에서 PDF를 만들었다면 그 인스턴스의 이미지 버전도 함께 기록한다.
+이미 브랜치가 있으면 `sudo git switch feat/presenton-pdf-smoke` 후 `sudo git pull --ff-only`로 갱신한다. 기존 Hermes 실행 환경에서 공용 venv로 패키지와 테스트를 확인한다. 아래의 `docker exec`는 이미 운영 중인 Hermes 컨테이너에서 명령을 실행한다.
 
-검증을 마치면 GitHub에서 PR을 병합한다. 서버의 로컬 브랜치는 병합 확인 후 아래 명령으로 정리한다. 스쿼시 병합으로 `branch -d`가 거부되면 브랜치의 변경이 병합 결과에 포함됐는지 확인하고 보존 여부를 결정한다.
+```bash
+sudo docker exec hermes /opt/hermes/.venv/bin/python -B \
+  -c 'from importlib.metadata import version; print(version("pypdf"))'
+sudo docker exec -w /opt/agent-config/.external/portfolio hermes \
+  /opt/hermes/.venv/bin/python -B -m unittest discover -s tools/presenton -v
+```
+
+서버 venv에서 `pypdf`를 찾을 수 없거나 버전이 다르면 운영 컨테이너의 공용 환경을 변경하기 전에 배포 버전과 활성화된 Hermes 의존성을 확인한다. 검증 스크립트는 Hermes에서 읽을 수 있는 합성 PDF 경로를 인자로 받는다. 운영에서 파일을 사용할 때는 기존 파일 접근 및 수명 계약을 따른다. 이 PR의 진입점은 운영자가 실행하는 CLI이며, Hermes 도구 목록 등록은 별도 통합 작업이다.
+
+검증 뒤 GitHub에서 PR을 병합한다. 서버 브랜치는 병합 확인 후 정리한다. 스쿼시 병합으로 `branch -d`가 거부되면 병합 결과에 변경이 포함됐는지 확인하고 보존 여부를 결정한다.
 
 ```bash
 sudo git switch main
