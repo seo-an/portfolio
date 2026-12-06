@@ -10,7 +10,25 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 MIN_PYTHON = (3, 12)
-REQUIRED_PACKAGES = {"openpyxl": "3.1.5", "python-calamine": "0.9.1", "korean-lunar-calendar": "0.4.0"}
+PROJECT_FILE = Path(__file__).resolve().parent / "pyproject.toml"
+MODULE_NAMES = {
+    "openpyxl": "openpyxl",
+    "python-calamine": "python_calamine",
+    "korean-lunar-calendar": "korean_lunar_calendar",
+}
+
+
+def dependency_pins(extras: tuple[str, ...] | None = None) -> dict[str, str]:
+    """Read declared Base and selected extras; None preserves legacy full check."""
+    import tomllib
+
+    project = tomllib.loads(PROJECT_FILE.read_text(encoding="utf-8"))["project"]
+    groups = project.get("optional-dependencies", {})
+    selected = tuple(groups) if extras is None else extras
+    requirements = list(project["dependencies"])
+    for group in selected:
+        requirements.extend(groups[group])
+    return dict(requirement.split("==", 1) for requirement in requirements)
 
 
 def check_python(version: tuple[int, ...] | None = None) -> tuple[bool, str]:
@@ -23,7 +41,7 @@ def check_python(version: tuple[int, ...] | None = None) -> tuple[bool, str]:
 def check_packages(expected: dict[str, str] | None = None) -> list[str]:
     """Return problems; use importlib metadata without running pip or uv."""
     problems = []
-    for name, required in (expected or REQUIRED_PACKAGES).items():
+    for name, required in (dependency_pins() if expected is None else expected).items():
         try:
             installed = version(name)
         except PackageNotFoundError:
@@ -35,7 +53,7 @@ def check_packages(expected: dict[str, str] | None = None) -> list[str]:
 
 
 
-def check_isolated_imports() -> list[str]:
+def check_isolated_imports(expected: dict[str, str] | None = None) -> list[str]:
     """Prove the same interpreter can import readers when -E drops PYTHONPATH.
 
     The ordinary package metadata check can give a false PASS in environments
@@ -43,12 +61,11 @@ def check_isolated_imports() -> list[str]:
     modules and several payroll subprocesses deliberately execute with -E.
     This is read-only and never installs or mutates packages.
     """
-    code = (
-        "from importlib.metadata import version; "
-        "import openpyxl, python_calamine, korean_lunar_calendar; "
-        "assert version('python-calamine') == '0.9.1'; "
-        "assert version('openpyxl') == '3.1.5'; "
-        "assert version('korean-lunar-calendar') == '0.4.0'"
+    pins = dependency_pins() if expected is None else expected
+    code = "from importlib.metadata import version; "
+    code += "; ".join(
+        f"import {MODULE_NAMES[name]}; assert version({name!r}) == {required!r}"
+        for name, required in pins.items()
     )
     env = {
         "HOME": os.environ.get("HOME", "/tmp"),
@@ -78,21 +95,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check", action="store_true", help="Check prerequisites without installing anything"
     )
-    parser.parse_args(argv)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--base", action="store_true", help="Check Base only")
+    selection.add_argument("--extra", action="append", choices=(
+        "paid-time-off", "worktime", "payroll", "workflow", "calendar",
+    ), help="Check Base plus a selected extra; repeat for multiple extras")
+    args = parser.parse_args(argv)
 
     supported, detected = check_python()
     if not supported:
         print(f"INCOMPATIBLE: Python {detected}; Base requires Python 3.12+", file=sys.stderr)
         return 2
-    problems = check_packages()
+    extras = () if args.base else tuple(args.extra) if args.extra else None
+    expected = dependency_pins(extras)
+    problems = check_packages(expected)
     if not problems:
-        problems.extend(check_isolated_imports())
+        problems.extend(check_isolated_imports(expected))
     if problems:
         for problem in problems:
             print(f"DEPENDENCY_MISMATCH: {problem}", file=sys.stderr)
         return 2
     print(f"BASE_CHECK_OK: Python {detected}")
-    for name, required in REQUIRED_PACKAGES.items():
+    for name, required in expected.items():
         print(f"DEPENDENCY_CHECK_OK: {name}=={required}")
     available = [
         name for name in ("paid-time-off", "worktime", "payroll", "workflow")
@@ -103,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
                   "bhandara/common/module/normalizer/module.json")
     if normalizer.is_file():
         available.insert(0, "common-normalizer")
-    print("No packages were installed or changed. Available modules: "
+    print("No packages were installed or changed. Present modules: "
           + (", ".join(available) if available else "none") + ".")
     return 0
 

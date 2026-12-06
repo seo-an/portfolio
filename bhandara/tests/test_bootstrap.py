@@ -36,7 +36,7 @@ class BootstrapTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
 
     def test_check_does_not_install_packages(self):
-        result = invoke("install.py", "--check")
+        result = invoke("install.py", "--check", "--base")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("No packages were installed", result.stdout)
         self.assertIn("openpyxl==3.1.5", result.stdout)
@@ -51,8 +51,22 @@ class BootstrapTests(unittest.TestCase):
         self.assertFalse(module.check_python((3, 11, 9))[0])
         self.assertTrue(module.check_python((3, 12, 0))[0])
         self.assertTrue(module.check_python((3, 14, 9))[0])
-        self.assertEqual(module.check_packages(), [])
-        self.assertEqual(module.check_isolated_imports(), [])
+        self.assertEqual(module.check_packages(module.dependency_pins(())), [])
+        self.assertEqual(module.check_isolated_imports(module.dependency_pins(())), [])
+
+    def test_legacy_full_check_respects_optional_calendar(self):
+        from importlib.metadata import PackageNotFoundError, version
+        try:
+            installed = version("korean-lunar-calendar")
+        except PackageNotFoundError:
+            installed = None
+        result = invoke("install.py", "--check")
+        if installed == "0.4.0":
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("korean-lunar-calendar==0.4.0", result.stdout)
+        else:
+            self.assertEqual(result.returncode, 2, result.stdout)
+            self.assertIn("DEPENDENCY_MISMATCH: korean-lunar-calendar:", result.stderr)
 
     def test_isolated_import_check_prevents_false_metadata_pass(self):
         spec = importlib.util.spec_from_file_location("portfolio_isolation_check", ROOT / "install.py")

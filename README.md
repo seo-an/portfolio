@@ -35,6 +35,33 @@ uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python install.py --check
 ```
 
+### 선택 설치 (uv 프로젝트 방식)
+
+같은 저장소의 `pyproject.toml`을 사용하여 하나의 .venv에 기본 의존성과 필요한 기능의 선택 의존성(extras)을 설치할 수 있다.
+
+```bash
+uv sync --locked --python 3.14
+.venv/bin/python install.py --check --base
+```
+
+현재 Base의 Excel 처리 패키지 두 개로 세 HR Tool과 Workflow를 실행할 수 있다. `paid-time-off`, `worktime`, `payroll`, `workflow` extras는 기능별 의존성 선택 이름이며 현재는 추가 패키지가 없다. `calendar`는 기존 통합 환경 호환용 음력 달력 패키지이다.
+
+```bash
+uv sync --locked --extra paid-time-off --extra payroll
+.venv/bin/python install.py --check --extra paid-time-off --extra payroll
+```
+
+기존 선택을 유지하며 새 선택을 추가할 때에는 이미 사용할 extras와 새 extras를 한 명령에 함께 명시한다. `uv sync`는 선언되지 않은 패키지를 제거할 수 있으므로 개인 프로젝트 환경에서만 사용한다. 운영 Hermes 공유 Python 환경에 직접 실행하지 않는다.
+
+기존 전체 설치와 같은 직접 의존성 집합이 필요하면:
+
+```bash
+uv sync --locked --all-extras
+.venv/bin/python install.py --check
+```
+
+`install.py --check`는 기존과 동일하게 전체 의존성을 확인하며 설치/업데이트하지 않는다. 위 기존 requirements.txt 설치법도 유지한다. 설치 후 실행은 기존 .venv/bin/python 명령을 사용한다. 현재 범용 분석/PDF 모듈의 의존성 및 실행 계약은 변경하지 않는다.
+
 시스템 Python 대신 해당 환경의 Python으로 실행한다. 비공개 원본·승인 자료·개인 JSON을 Git에 커밋하지 않는다.
 
 ## 실행

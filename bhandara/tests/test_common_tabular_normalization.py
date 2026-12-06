@@ -35,7 +35,7 @@ class CommonTabularNormalizationTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="bhandara-common-input-")
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve()
 
     def test_exact_dotted_header_precedes_nested_json_path(self):
         row = {
