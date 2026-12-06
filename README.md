@@ -60,7 +60,7 @@ uv sync --locked --all-extras
 .venv/bin/python install.py --check
 ```
 
-`install.py --check`는 기존과 동일하게 전체 의존성을 확인하며 설치/업데이트하지 않는다. 위 기존 requirements.txt 설치법도 유지한다. 설치 후 실행은 기존 .venv/bin/python 명령을 사용한다. 현재 범용 분석/PDF 모듈의 의존성 및 실행 계약은 변경하지 않는다.
+`install.py --check`는 기존과 동일하게 전체 의존성을 확인하며 설치/업데이트하지 않는다. 위 기존 requirements.txt 설치법도 유지한다. 설치 후 실행은 기존 .venv/bin/python 명령을 사용한다. 범용 기술통계 및 PDF 변환은 독립 저장소 [Kosha (portfolio-universal-tools)](https://github.com/seo-an/portfolio-universal-tools)에서 관리한다. Bhandara는 HR 계산·검토에 집중하며 해당 범용 모듈과 의존성을 중복 보관하지 않는다.
 
 시스템 Python 대신 해당 환경의 Python으로 실행한다. 비공개 원본·승인 자료·개인 JSON을 Git에 커밋하지 않는다.
 
