@@ -85,12 +85,12 @@ sha256sum /private/hr/results/worktime/wt-202611/worktime-result.xlsx
 서버 호스트 절대경로와 Docker 컨테이너 내부 경로를 구분한다.
 
 ```bash
-cd /opt/agents/config/agent-config/.external/portfolio
+cd /opt/agents/config/agent-config/.external/bhandara
 
-sudo docker exec -w /opt/agent-config/.external/portfolio hermes \
+sudo docker exec -w /opt/agent-config/.external/bhandara hermes \
   /opt/hermes/.venv/bin/python -B -m unittest bhandara.tests.test_workflow_tool_handoff -v
 
-sudo docker exec -w /opt/agent-config/.external/portfolio hermes \
+sudo docker exec -w /opt/agent-config/.external/bhandara hermes \
   /opt/hermes/.venv/bin/python -B bhandara/_tests/run.py
 
 sudo docker exec -w /opt/agent-config hermes \

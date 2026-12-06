@@ -36,7 +36,7 @@ def _ensure_directory(path: Path) -> Path:
 def ensure_tool_workspace(tool: str) -> dict[str, Path]:
     """Create empty directory hints only when the source checkout is writable.
 
-    Hermes mounts .external/portfolio read-only: an EROFS while making
+    Hermes mounts .external/bhandara read-only: an EROFS while making
     optional hints is intentionally skipped. The configured input/output
     locations are NEVER replaced with this hint location. Any other
     filesystem error remains fatal; existing files/symlinks fail closed.
@@ -57,7 +57,7 @@ def ensure_tool_workspace(tool: str) -> dict[str, Path]:
     except OSError as exc:
         if exc.errno != errno.EROFS:
             raise
-        # Hermes mounts agent-config (including .external/portfolio) as :ro.
+        # Hermes mounts agent-config (including .external/bhandara) as :ro.
         # Directory hints are OPTIONAL: do not make private, explicitly
         # configured input/output processing depend on writing into code.
         # Never redirect output to an invented location or modify originals.

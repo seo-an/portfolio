@@ -55,12 +55,12 @@ python3 run.py bhandara paid-time-off \
 ## 검증
 
 ```bash
-cd /opt/agents/config/agent-config/.external/portfolio
-sudo docker exec -w /opt/agent-config/.external/portfolio hermes \
+cd /opt/agents/config/agent-config/.external/bhandara
+sudo docker exec -w /opt/agent-config/.external/bhandara hermes \
   /opt/hermes/.venv/bin/python -B -m unittest \
   bhandara.tests.test_pto_single_module_cli -v
 
-sudo docker exec -w /opt/agent-config/.external/portfolio hermes \
+sudo docker exec -w /opt/agent-config/.external/bhandara hermes \
   /opt/hermes/.venv/bin/python -B -m unittest \
   bhandara.tests.test_pto_json_tool_cli -v
 ```
