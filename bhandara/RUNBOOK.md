@@ -10,7 +10,7 @@
 ## 1. 설치와 개인 설정
 
 ```bash
-cd /opt/agents/config/agent-config/.external/portfolio
+cd /opt/agents/config/agent-config/.external/bhandara
 # 이 경로는 서버 호스트용이다. Docker 컨테이너 내부 경로와 구분한다.
 mkdir -p bhandara/data/config
 cp bhandara/paid-time-off/config.example.json bhandara/data/config/paid-time-off.json
@@ -94,8 +94,8 @@ Workflow의 각 Tool은 `run` 또는 명시적으로 검증된 결과의 `reuse`
 ## 6. 개발·서버 테스트
 
 ```bash
-cd /opt/agents/config/agent-config/.external/portfolio
-sudo docker exec -w /opt/agent-config/.external/portfolio hermes \
+cd /opt/agents/config/agent-config/.external/bhandara
+sudo docker exec -w /opt/agent-config/.external/bhandara hermes \
   /opt/hermes/.venv/bin/python -B bhandara/_tests/run.py
 
 sudo docker exec -w /opt/agent-config hermes \

@@ -67,7 +67,7 @@ CAPS / SECOM / KT_TELECOP 원본
 서버 호스트의 Git 체크아웃 위치는 **반드시 전체 경로**를 사용합니다.
 
 ```bash
-cd /opt/agents/config/agent-config/.external/portfolio
+cd /opt/agents/config/agent-config/.external/bhandara
 git status --short
 git log -1 --oneline
 ```
@@ -75,7 +75,7 @@ git log -1 --oneline
 Hermes 컨테이너의 마운트 경로와 Python은 호스트와 다릅니다.
 
 ```bash
-sudo docker exec -w /opt/agent-config/.external/portfolio \
+sudo docker exec -w /opt/agent-config/.external/bhandara \
   hermes /opt/hermes/.venv/bin/python -B -m unittest \
   bhandara.tests.test_worktime_schedule \
   bhandara.tests.test_worktime_attendance_verification \
@@ -87,7 +87,7 @@ sudo docker exec -w /opt/agent-config/.external/portfolio \
 ```
 
 ```bash
-sudo docker exec -w /opt/agent-config/.external/portfolio \
+sudo docker exec -w /opt/agent-config/.external/bhandara \
   hermes /opt/hermes/.venv/bin/python -B -m unittest \
   discover -s bhandara/tests -p 'test_*.py'
 
