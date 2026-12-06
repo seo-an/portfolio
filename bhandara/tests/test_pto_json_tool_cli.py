@@ -34,7 +34,7 @@ class PTOJsonToolTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="pto-json-cli-")
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.inputs = self.root / "input"
         self.outputs = self.root / "output"
         self.json = self.root / "pto.json"

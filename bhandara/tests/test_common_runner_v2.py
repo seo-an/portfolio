@@ -19,7 +19,7 @@ class CommonRunnerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="bhandara-common-standalone-")
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name) / "private"
+        self.root = Path(self.tmp.name).resolve() / "private"
         self.input = self.root / "common-normalizer" / "input"
         self.input.mkdir(parents=True)
         self.source = self.input / "source.csv"
