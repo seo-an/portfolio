@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "module_id": "common-normalizer",
-  "module_version": "0.1.0",
+  "module_version": "0.2.0",
   "status": "review_only",
   "requires_base": "0.1",
   "python": ">=3.12",
@@ -26,13 +26,17 @@
     "source_checkout_caution": "Default source folders are for synthetic/local data; real HR/payroll data must use private --data-root; forced Git sync deletes ignored files"
   },
   "source_contract": {
-    "mapping_schema_version": "1.0",
+    "mapping_schema_version": "1.1",
+    "accepted_mapping_schema_versions": [
+      "1.0",
+      "1.1"
+    ],
     "supported_source_formats": [
       "csv",
       "xlsx",
       "json"
     ],
-    "maps": "Exact caller-defined source columns to output fields; no inferred business rules or source aliases",
+    "maps": "Caller-defined source columns to output fields. 1.0: exact column to field. 1.1 adds per-field type/format/value_map/default/required, source alias lists, csv delimiter, xlsx header_row and unique_by. Every alias, code meaning and format comes from the caller mapping; none is built in",
     "input_precedence": "explicit role path, otherwise declared default; invalid explicit path never falls back",
     "handoff": "Other modules may read normalizer-result.json by explicit path only if their own declared input schema accepts it; not an automatic Worktime/PTO/Payroll schema adapter"
   },
@@ -41,7 +45,8 @@
     "finalizable": false
   },
   "limitations": [
-    "Generic row mapping, not a company-policy normalizer or payroll calculation",
+    "Generic row mapping, not a company-policy normalizer or payroll calculation; company-specific rules belong in the caller mapping.json, never in this code",
+    "Employee roster matching and company-level batches are not done here",
     "Raw values and identifiers in the result require private storage and caller authorization",
     "The result does not automatically satisfy PTO/Worktime/Payroll input schemas",
     "No implicit Workflow invocation, predecessor or successor module imports",
