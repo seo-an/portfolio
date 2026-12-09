@@ -21,6 +21,7 @@ python3 run.py bhandara payroll
 - \`input_root\`: 신규 Payroll 7종 XLSX가 들어 있는 **상위 폴더**. 예를 들어 \`/private/hr/input\` 아래 \`payroll/pay-contract.xlsx\` 등.
 - \`output_root\`: 원본과 다른 폴더. \`<output_root>/<run_id>/\`에 결과를 생성한다.
 - \`steps\`: \`["review","output"]\` 또는 \`["review"]\`, \`["output"]\`. \`review\`는 경고·근거해시 요약 \`payroll-review.json\`, \`output\`은 기존 \`payroll-result.xlsx\`를 출력한다. 어느 경우나 **기존 통합 Flow를 한 번만** 계산한다.
+- 선택 단계 \`register\`(순서: \`review\` → \`output\` → \`register\`)는 같은 급여대장을 기계 판독용 \`payroll-register.json\`으로도 저장한다. 열 \`key\`(예: \`base_pay\`, \`fixed_allowances:002\`, \`deductions:NPS\`)와 직원별 행을 XLSX와 동일한 금액으로 담으며 새 계산은 없다. 기본 설정에는 포함하지 않는다. 장부·외부 대조 같은 후처리 소비자가 XLSX 표시명을 해석하지 않도록 하기 위한 출력이다.
 
 ## 파일 참조
 

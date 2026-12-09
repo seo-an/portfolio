@@ -24,7 +24,8 @@ from bhandara.payroll.input_excel import read_payroll_inputs
 from bhandara.payroll.output_excel import write_payroll_result_xlsx
 
 
-STEPS = ("review", "output")
+STEPS = ("review", "output", "register")
+REGISTER_FILENAME = "payroll-register.json"
 INPUT_FILES = frozenset((
     "worktime", "employee", "pto_usage", "pto_deduction", "pto_closing",
 ))
@@ -80,7 +81,7 @@ def _config(file: str | Path) -> dict[str, Any]:
             or any(step not in STEPS for step in steps)
             or len(steps) != len(set(steps))
             or steps != [step for step in STEPS if step in steps]):
-        raise PayrollToolError("steps: review/output once in order")
+        raise PayrollToolError("steps: review/output/register once in order")
     try:
         start, end = period_bounds(data["payroll_period"])
     except (ValueError, TypeError) as exc:
@@ -133,7 +134,8 @@ def _config(file: str | Path) -> dict[str, Any]:
     if "industrial_assessment_plan" in sources and "employee" not in files:
         raise PayrollToolError("employer industrial: common employee file required")
     return {
-        "run_id": run_id, "period_from": start, "period_to": end,
+        "run_id": run_id, "payroll_period": data["payroll_period"],
+        "period_from": start, "period_to": end,
         "steps": steps, "input_root": input_root, "output_root": output_root,
         "files": files, "source_files": sources,
     }
@@ -207,6 +209,34 @@ def _review_summary(result: Mapping[str, Any], config: Mapping[str, Any],
     }
 
 
+def _register_document(result: Mapping[str, Any], config: Mapping[str, Any],
+                       digests: Mapping[str, str]) -> dict[str, Any]:
+    """Machine-readable copy of the same register the XLSX renders.
+
+    No new amounts: columns and rows are the calculated register verbatim,
+    so consumers never have to parse display labels from the workbook.
+    """
+    register = result["payroll_register"]
+    return {
+        "schema_version": "0.1",
+        "tool": "payroll",
+        "artifact": "payroll-register",
+        "run_id": config["run_id"],
+        "payroll_period": config["payroll_period"],
+        "period_from": config["period_from"],
+        "period_to": config["period_to"],
+        "approval_state": register["approval_state"],
+        "register_schema_version": register["schema_version"],
+        "columns": register["columns"],
+        "rows": register["rows"],
+        "review_flags": register["review_flags"],
+        "totals_are_provisional": register["totals_are_provisional"],
+        "employer_cost_scope": register.get("employer_cost_scope"),
+        "employer_cost_complete": register.get("employer_cost_complete"),
+        "source_sha256_by_role": dict(sorted(digests.items())),
+    }
+
+
 def execute(config_path: str | Path) -> dict[str, str]:
     """Calculate exactly once; use named JSON sources and output only selected artifacts."""
     ensure_tool_workspace("payroll")
@@ -262,12 +292,20 @@ def execute(config_path: str | Path) -> dict[str, str]:
                 result["payroll_register"], run_dir / "payroll-result.xlsx"
             )
             artifact_paths["output"] = str(file)
+        if "register" in cfg["steps"]:
+            file = run_dir / REGISTER_FILENAME
+            with file.open("x", encoding="utf-8") as out:
+                json.dump(_register_document(result, cfg, snapshot), out,
+                          indent=2, ensure_ascii=False)
+                out.write("\n")
+            artifact_paths["register"] = str(file)
         return artifact_paths
     except BaseException:
         # Remove only files we created in this NEW run folder; never touch
         # user input or a previously completed run.
         if run_dir.is_dir():
-            for filename in ("payroll-review.json", "payroll-result.xlsx"):
+            for filename in ("payroll-review.json", "payroll-result.xlsx",
+                             REGISTER_FILENAME):
                 artifact = run_dir / filename
                 if artifact.is_file():
                     artifact.unlink()

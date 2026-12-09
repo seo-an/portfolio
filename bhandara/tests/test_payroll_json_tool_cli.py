@@ -153,6 +153,59 @@ class PayrollJSONToolCLITests(unittest.TestCase):
         self.assertEqual(set(results), {"output"})
         self.assertFalse((Path(results["output"]).parent / "payroll-review.json").exists())
 
+    def test_register_step_writes_same_register_as_machine_readable_json(self):
+        self.config["steps"] = ["review", "output", "register"]
+        self.save()
+        results = execute(self.config_path)
+        self.assertEqual(set(results), {"review", "output", "register"})
+        register_file = Path(results["register"])
+        self.assertEqual(register_file.name, "payroll-register.json")
+        self.assertEqual(register_file.parent, Path(results["output"]).parent)
+        doc = json.loads(register_file.read_text(encoding="utf-8"))
+        self.assertEqual(doc["artifact"], "payroll-register")
+        self.assertEqual(doc["approval_state"], "NOT_APPROVED")
+        self.assertEqual(doc["payroll_period"], self.config["payroll_period"])
+        self.assertEqual(doc["run_id"], self.config["run_id"])
+        keys = [column["key"] for column in doc["columns"]]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertTrue({"employee_id", "base_pay", "gross_pay",
+                         "deduction_total", "net_pay"} <= set(keys))
+        row = doc["rows"][0]
+        # The JSON holds the same provisional amounts the workbook renders.
+        wb = load_workbook(results["output"], read_only=True)
+        try:
+            sheet = wb["PAYROLL"]
+            labels = [sheet.cell(2, i).value for i in range(1, sheet.max_column + 1)]
+            values = dict(zip(labels, (sheet.cell(3, i).value
+                                       for i in range(1, sheet.max_column + 1))))
+        finally:
+            wb.close()
+        for column in doc["columns"]:
+            if column["key"] != "employee_id":
+                self.assertEqual(values[column["label"]], row.get(column["key"]),
+                                 column["key"])
+        item_columns = [c for c in doc["columns"] if c.get("source")]
+        self.assertTrue(all(c["key"] == f'{c["source"]}:{c["item_id"]}'
+                            for c in item_columns))
+        self.assertEqual(row["net_pay"], row["gross_pay"] - row["deduction_total"])
+        self.assertEqual(doc["review_flags"], json.loads(
+            Path(results["review"]).read_text(encoding="utf-8"))["review_flags"])
+        self.assertEqual(len(doc["source_sha256_by_role"]), 19)
+
+    def test_register_only_writes_no_workbook_or_review(self):
+        self.config["steps"] = ["register"]
+        self.save()
+        results = execute(self.config_path)
+        self.assertEqual(set(results), {"register"})
+        run_dir = Path(results["register"]).parent
+        self.assertFalse((run_dir / "payroll-result.xlsx").exists())
+        self.assertFalse((run_dir / "payroll-review.json").exists())
+
+    def test_default_steps_do_not_add_register_json(self):
+        results = execute(self.config_path)
+        self.assertFalse((Path(results["output"]).parent
+                          / "payroll-register.json").exists())
+
     def test_partial_sources_leave_tax_and_pension_unverified_not_zero(self):
         for optional in (
             "insurance_assessment_plan", "withholding_plan",
@@ -182,6 +235,7 @@ class PayrollJSONToolCLITests(unittest.TestCase):
             {"steps": ["output", "review"]},
             {"steps": ["review", "review"]},
             {"steps": ["bogus"]},
+            {"steps": ["register", "output"]},
             {"run_id": "../escaped"},
             {"extra": "unknown"},
         ):
