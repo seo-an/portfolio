@@ -15,6 +15,14 @@
 
 **검토 플래그 기준:** 통합 Payroll Flow는 `review_reasons_by_employee`에 **근로자 부담 4대보험 관련 확인사항·소득세/지방소득세 확인사항만** 전달한다. 미해당 수당·기타 공제 공란 자체는 경고가 아니다. 독립 Preview 기본 호출은 호환성 유지 목적의 이전 플래그를 보존한다.
 
+## 기계 판독용 사본 `payroll-register.json` (선택)
+
+Tool CLI의 `steps`에 `register`를 넣으면 같은 실행 폴더에 `payroll-register.json`을 만든다. 내용은 `build_payroll_register()` 결과의 `columns`·`rows`·`review_flags`를 그대로 옮긴 것이며 금액을 새로 계산하지 않는다. 최상위 필드: `schema_version`, `tool`, `artifact="payroll-register"`, `run_id`, `payroll_period`, `period_from`, `period_to`, `approval_state="NOT_APPROVED"`, `register_schema_version`, `columns`, `rows`, `review_flags`, `totals_are_provisional`, `employer_cost_scope`, `employer_cost_complete`, `source_sha256_by_role`.
+
+- 항목 열의 `key`는 `<source>:<item_id>`로 고정이다(`fixed_allowances`, `overtime_allowances`, `performance_bonuses`, `deductions`). 표시명이 바뀌어도 `key`는 유지된다.
+- 행의 공란(`null`)은 XLSX 공란과 같다. 금액 0과 미확인을 구분하지 않으므로 소비자가 0으로 바꾸어 확정하면 안 된다.
+- 관리자 전용 열(`employer_industrial`, `known_company_outlay`)이 있으면 그대로 포함된다. 직원용 공유 금지 규칙은 XLSX와 같다.
+
 ## 변동 열 생성 규칙
 
 1. 전체 직원의 각 지급·공제 항목을 `(group, item_id)`로 식별한다.
