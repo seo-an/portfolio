@@ -56,6 +56,38 @@ E002,480
 
 `fields`의 **왼쪽**은 결과 필드명, **오른쪽**은 원본 열 이름입니다. 선택 가능한 `source_format`은 `csv`, `json`, `xlsx`입니다. JSON 하위 배열은 `records_path`, Excel 시트는 `sheet`로 선택합니다. 회사별 수당 규정·법적 판단을 추론하지 않습니다.
 
+### 2-1. 매핑 스키마 1.1 (형 변환·별칭·중복 검사)
+
+`schema_version`을 `"1.1"`로 쓰면 필드를 문자열 대신 객체로 선언할 수 있습니다. `"1.0"` 매핑은 그대로 동작합니다. 회사별 열 이름·코드 뜻·날짜 형식은 **모두 이 mapping.json에 적고, 코드에는 회사 규칙이 들어가지 않습니다.**
+
+```json
+{
+  "schema_version": "1.1",
+  "source_format": "csv",
+  "delimiter": ";",
+  "unique_by": ["employee_id", "work_day"],
+  "fields": {
+    "employee_id": {"source": ["staff_number", "alt_id"], "required": true},
+    "work_day": {"source": "date", "type": "date", "format": "%Y/%m/%d"},
+    "minutes": {"source": "worked_minutes", "type": "int"},
+    "site": {"source": "site", "default": "UNASSIGNED"},
+    "kind": {"source": "kind", "value_map": {"A": "FULL", "B": "PART"}}
+  }
+}
+```
+
+| 키 | 뜻 |
+|---|---|
+| `source` | 원본 열 이름 또는 별칭 목록. 값이 있는 열이 둘 이상이고 서로 다르면 `NORMALIZER_ALIAS_CONFLICT`로 그 행을 거부합니다. |
+| `type`, `format` | `str`·`date`·`time`·`datetime`·`decimal`·`int`·`bool`. `format`은 날짜·시각 문자열에만 씁니다. 변환 실패는 `NORMALIZER_VALUE_INVALID`(필드 이름만 기록, 원본 값은 기록하지 않음). |
+| `value_map` | 선언한 값만 바꿉니다. 목록에 없는 값은 거부합니다. |
+| `default` | 값이 비었을 때만 쓰는 선언된 대체값. |
+| `required` | 필드별 필수. 최상위 `required` 목록과 같은 효과입니다. |
+| `delimiter`, `header_row` | CSV 구분자(한 글자), Excel 머리글 행 번호. |
+| `unique_by` | 결과 필드 조합이 중복이면 `NORMALIZER_DUPLICATE_KEY`, 키가 비면 `NORMALIZER_UNIQUE_KEY_MISSING`. |
+
+빈 값은 0이나 빈 문자열로 바꾸지 않고 `null`로 남깁니다(타입·기본값이 선언된 경우만 변환). `delimiter`·`header_row`·`unique_by`는 1.1에서만 쓸 수 있고, 1.0에 쓰면 조용히 무시하지 않고 오류를 냅니다. 직원 명단 대조(직원 키 ↔ 내부 ID)와 회사 단위 일괄 처리는 이 모듈의 범위가 아닙니다.
+
 ## 3. 실행
 
 합성자료로 프로그램 폴더의 기본 `input/`을 쓰는 경우:
